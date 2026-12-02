@@ -44,6 +44,51 @@ For dev the key has no application restrictions. Before shipping:
 
 Or use three separate keys, one per platform, and set them in `.env` accordingly.
 
+## Sighting reactions (migration 0018)
+
+Each sighting has a heart button. Tap it to react ❤️; tap again to clear. Long-press (mobile) or hover (web) to pick another reaction. One reaction per person per sighting; a new pick replaces the old one. Signed-out users see the counts but cannot react.
+
+Run this in the Supabase SQL editor **before** deploying the app code. The feed query embeds `sighting_reactions`, so the feed fails to load until the table exists. The same SQL is in `supabase/migrations/0018_sighting_reactions.sql`.
+
+```sql
+create table if not exists public.sighting_reactions (
+  sighting_id uuid not null references public.sightings(id) on delete cascade,
+  user_id     uuid not null references public.profiles(id) on delete cascade,
+  reaction    text not null check (reaction in
+    ('love','happy','sad','okay','mountain','skyline','sun','rain','snow')),
+  created_at  timestamptz not null default now(),
+  primary key (sighting_id, user_id)
+);
+
+alter table public.sighting_reactions enable row level security;
+
+drop policy if exists "sighting_reactions: public read" on public.sighting_reactions;
+create policy "sighting_reactions: public read"
+  on public.sighting_reactions for select using (true);
+
+drop policy if exists "sighting_reactions: insert own" on public.sighting_reactions;
+create policy "sighting_reactions: insert own"
+  on public.sighting_reactions for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "sighting_reactions: update own" on public.sighting_reactions;
+create policy "sighting_reactions: update own"
+  on public.sighting_reactions for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "sighting_reactions: delete own" on public.sighting_reactions;
+create policy "sighting_reactions: delete own"
+  on public.sighting_reactions for delete
+  using (auth.uid() = user_id);
+
+notify pgrst, 'reload schema';
+```
+
+To add an emoji later: add its key to the `check` list (new migration) and to `REACTIONS` in `src/sightings/SightingReactions.tsx`.
+
+Undo: `drop table public.sighting_reactions;` (deletes all reactions).
+
 ## Project layout
 
 ```

@@ -23,6 +23,7 @@ import BottomSheet from "../components/BottomSheet";
 import EditTimeSheet, { type EditTimeTarget } from "./EditTimeSheet";
 import SightingHistorySheet, { type HistoryTarget } from "./SightingHistorySheet";
 import { wasLoggedLater } from "../lib/observedAt";
+import SightingReactions, { type ReactionRow } from "./SightingReactions";
 
 function confirmAsync(message: string): boolean | Promise<boolean> {
   if (Platform.OS === "web") {
@@ -51,6 +52,7 @@ type Row = {
   notes: string | null;
   profiles: { display_name: string | null; avatar_url: string | null } | null;
   sighting_images: { id: string; storage_path: string }[];
+  sighting_reactions: ReactionRow[];
 };
 
 /** Rows fetched per page. Also the "is there another page?" probe: a full
@@ -58,7 +60,7 @@ type Row = {
 const PAGE_SIZE = 25;
 
 const SELECT_COLUMNS =
-  "id, user_id, observed_at, observed_on, created_at, visible, visibility, conditions, notes, profiles(display_name, avatar_url), sighting_images(id, storage_path)";
+  "id, user_id, observed_at, observed_on, created_at, visible, visibility, conditions, notes, profiles(display_name, avatar_url), sighting_images(id, storage_path), sighting_reactions(user_id, reaction)";
 
 /** The last row already on screen. The next page starts strictly after it. */
 type Cursor = { observed_at: string; id: string };
@@ -397,6 +399,10 @@ export default function SightingsFeed({
                   })()}
                 </View>
               ) : null}
+              <SightingReactions
+                sightingId={r.id}
+                initial={r.sighting_reactions ?? []}
+              />
             </View>
           </View>
         );
