@@ -65,10 +65,7 @@ export default function SightingReactions({ sightingId, initial }: Props) {
 
   const counts = new Map<ReactionKey, number>();
   for (const r of rows) counts.set(r.reaction, (counts.get(r.reaction) ?? 0) + 1);
-  const top = [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([k]) => k);
+  const summary = [...counts.entries()].sort((a, b) => b[1] - a[1]);
 
   function clearTimer() {
     if (timer.current) clearTimeout(timer.current);
@@ -179,12 +176,14 @@ export default function SightingReactions({ sightingId, initial }: Props) {
         {rows.length === 0 ? (
           <Ionicons name="heart-outline" size={17} color={colors.textSecondary} />
         ) : (
-          <>
-            <Text style={styles.pillEmoji}>{top.map((k) => EMOJI[k]).join("")}</Text>
-            <Text style={[styles.pillCount, mine && styles.pillCountMine]}>
-              {rows.length}
-            </Text>
-          </>
+          summary.map(([key, n]) => (
+            <View key={key} style={styles.seg}>
+              <Text style={styles.pillEmoji}>{EMOJI[key]}</Text>
+              <Text style={[styles.pillCount, key === mine && styles.pillCountMine]}>
+                {n}
+              </Text>
+            </View>
+          ))
         )}
       </Pressable>
     </View>
@@ -197,7 +196,7 @@ const styles = StyleSheet.create({
   pill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 10,
     minWidth: 36,
     height: 30,
     paddingHorizontal: 10,
@@ -208,7 +207,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   pillMine: { borderColor: colors.peak, backgroundColor: colors.peakSoft },
-  pillEmoji: { fontSize: 14, letterSpacing: -2 },
+  seg: { flexDirection: "row", alignItems: "center", gap: 3 },
+  pillEmoji: { fontSize: 14 },
   pillCount: { fontSize: 13, fontWeight: "700", color: colors.textSecondary },
   pillCountMine: { color: colors.ember },
   // Floats above the pill; the bottom padding bridges the gap for the cursor.
