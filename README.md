@@ -53,7 +53,7 @@ Run this in the Supabase SQL editor **before** deploying the app code. The feed 
 ```sql
 create table if not exists public.sighting_reactions (
   sighting_id uuid not null references public.sightings(id) on delete cascade,
-  user_id     uuid not null references public.profiles(id) on delete cascade,
+  user_id     uuid not null references auth.users(id) on delete cascade,
   reaction    text not null check (reaction in
     ('love','happy','sad','okay','mountain','skyline','sun','rain','snow')),
   created_at  timestamptz not null default now(),
@@ -84,6 +84,8 @@ create policy "sighting_reactions: delete own"
 
 notify pgrst, 'reload schema';
 ```
+
+`user_id` references `auth.users`, not `profiles`, on purpose (migration 0019). A `profiles` reference gives PostgREST two `sightings` → `profiles` paths, and every `profiles(...)` embed on sightings fails with `PGRST201`.
 
 To add an emoji later: add its key to the `check` list (new migration) and to `REACTIONS` in `src/sightings/SightingReactions.tsx`.
 
